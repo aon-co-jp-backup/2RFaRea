@@ -15,3 +15,17 @@ printf '\170\126\064\022' | cargo run --quiet > sample.rs
 ```sh
 printf '\000\200\000\000\001' | cargo run --quiet -- --batch --offset 1 --format i16be > sample.rs
 ```
+
+## 逆変換
+
+上の例で生成したコードをコンパイルし、実行結果をバイナリに戻します。入力は1行に10進整数1個、最大 4 MiB です。元の形式を指定してください。読み飛ばしたヘッダーは復元できません。
+
+```sh
+git clone https://github.com/aon-co-jp/RFaRea.git
+git -C RFaRea checkout e84ee272ab64fa921ab89c0ba4076020ddb695c7
+cargo build --manifest-path RFaRea/Cargo.toml --locked --lib --no-default-features
+rustc --edition=2021 sample.rs --extern rfarea=RFaRea/target/debug/librfarea.rlib -L dependency=RFaRea/target/debug/deps
+./sample | cargo run --quiet -- --reverse --batch --format i16be > payload.bin
+od -An -tx1 payload.bin
+# 80 00 00 01
+```
